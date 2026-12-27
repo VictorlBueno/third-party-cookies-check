@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Third-party cookies check</title>
+</head>
+<body>
+  <script>
+    // Writes a cookie, reads it back and removes it.
+    const canWriteCookie = () => {
+      const name = 'third_party_cookies_check';
+      const attributes = 'Path=/; SameSite=None; Secure';
+      document.cookie = `${name}=1; Max-Age=60; ${attributes}`;
+      const written = document.cookie.includes(`${name}=1`);
+      document.cookie = `${name}=; Max-Age=0; ${attributes}`;
+      return written;
+    };
+
+    // navigator.cookieEnabled is not used: it can be true even when third-party cookies are blocked.
+    const thirdPartyCookiesWork = async () => {
+      if (!canWriteCookie()) return false;
+      // Some browsers accept the cookie but keep a separate copy for each site, so a login made elsewhere is not seen.
+      // hasStorageAccess() tells the two cases apart.
+      if (!document.hasStorageAccess) return true;
+      return document.hasStorageAccess();
+    };
+
+    window.addEventListener('message', async (event) => {
+      if (event.source !== window.parent || event.data !== 'third-party-cookies-check') return;
+      const result = await thirdPartyCookiesWork().catch(() => false);
+      window.parent.postMessage({ thirdPartyCookies: result }, event.origin);
+    });
+  </script>
+</body>
+</html>
